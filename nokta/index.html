@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NØKTA — Istanbul Underground</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <style>
+    /* ── Reset + Tokens ─────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        oklch(8% 0.005 25);
+      --surface:   oklch(11% 0.006 25);
+      --surface2:  oklch(14% 0.007 25);
+      --red:       oklch(50% 0.25 25);
+      --red-dim:   oklch(38% 0.18 25);
+      --text:      oklch(94% 0.005 25);
+      --muted:     oklch(42% 0.005 25);
+      --muted2:    oklch(28% 0.005 25);
+      --font-head: 'Bebas Neue', Impact, Arial Black, sans-serif;
+      --font-body: 'Space Grotesk', system-ui, sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.6;
+      cursor: none;
+      overflow-x: hidden;
+    }
+
+    #cursor-dot {
+      position: fixed;
+      width: 6px;
+      height: 6px;
+      background: var(--red);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+    }
+
+    #cursor-ring {
+      position: fixed;
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--red-dim);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: width 0.2s, height 0.2s, border-color 0.2s;
+    }
+
+    body:has(a:hover) #cursor-ring,
+    body:has(button:hover) #cursor-ring {
+      width: 44px;
+      height: 44px;
+      border-color: var(--red);
+    }
+
+    #particle-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.5;
+    }
+
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 40px;
+    }
+
+    .nav-logo {
+      font-family: var(--font-head);
+      font-size: 22px;
+      letter-spacing: 0.12em;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .nav-logo span { color: var(--red); }
+
+    .nav-links {
+      display: flex;
+      gap: 32px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    .nav-drop {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--red);
+      background: none;
+      border: 1px solid var(--red-dim);
+      padding: 7px 16px;
+      cursor: none;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .nav-drop:hover {
+      background: var(--red);
+      color: var(--bg);
+    }
+
+    .hero {
+      position: relative;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 0 40px 60px;
+      z-index: 1;
+    }
+
+    .hero-location {
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .hero-title {
+      font-family: var(--font-head);
+      font-size: clamp(100px, 18vw, 240px);
+      line-height: 0.88;
+      letter-spacing: -0.01em;
+      overflow: hidden;
+    }
+
+    .hero-title-main { display: block; }
+
+    .hero-title-sub {
+      display: block;
+      color: var(--red);
+      font-size: clamp(48px, 8vw, 110px);
+    }
+
+    .hero-descriptor {
+      margin-top: 32px;
+      max-width: 340px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.7;
+      letter-spacing: 0.04em;
+    }
+
+    .hero-meta {
+      position: absolute;
+      right: 40px;
+      bottom: 60px;
+      text-align: right;
+    }
+
+    .hero-meta-label {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted2);
+      margin-bottom: 4px;
+    }
+
+    .hero-meta-val {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .hero-scroll-hint {
+      position: absolute;
+      bottom: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hero-scroll-hint span {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted2);
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 60px;
+      background: linear-gradient(to bottom, var(--red-dim), transparent);
+      animation: scroll-pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes scroll-pulse {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 1; }
+    }
+
+    .marquee-wrap {
+      position: relative;
+      z-index: 2;
+      overflow: hidden;
+      background: var(--red);
+      padding: 12px 0;
+    }
+
+    .marquee-track {
+      display: flex;
+      white-space: nowrap;
+      animation: marquee 18s linear infinite;
+    }
+
+    .marquee-track span {
+      font-family: var(--font-head);
+      font-size: 13px;
+      letter-spacing: 0.22em;
+      color: var(--bg);
+      padding: 0 32px;
+    }
+
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    section { position: relative; z-index: 2; }
+
+    .products { padding: 100px 40px; }
+
+    .products-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 64px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--red);
+    }
+
+    .section-title {
+      font-family: var(--font-head);
+      font-size: clamp(48px, 6vw, 80px);
+      line-height: 1;
+    }
+
+    .products-meta {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+    }
+
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 2px;
+    }
+
+    .product-card {
+      background: var(--surface);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .product-card:nth-child(1) { grid-column: 1 / 6;  grid-row: 1; }
+    .product-card:nth-child(2) { grid-column: 6 / 10; grid-row: 1; }
+    .product-card:nth-child(3) { grid-column: 10 / 13; grid-row: 1 / 3; }
+    .product-card:nth-child(4) { grid-column: 1 / 4;  grid-row: 2; }
+    .product-card:nth-child(5) { grid-column: 4 / 10; grid-row: 2; }
+    .product-card:nth-child(6) { grid-column: 1 / 13; grid-row: 3; }
+
+    .product-img {
+      width: 100%;
+      aspect-ratio: 3/4;
+      display: block;
+    }
+
+    .product-card:nth-child(1) .product-img { background: oklch(16% 0.008 25); }
+    .product-card:nth-child(2) .product-img { background: oklch(13% 0.007 25); }
+    .product-card:nth-child(3) .product-img { background: oklch(19% 0.009 25); aspect-ratio: 2/3; }
+    .product-card:nth-child(4) .product-img { background: oklch(15% 0.008 25); }
+    .product-card:nth-child(5) .product-img { background: oklch(12% 0.006 25); }
+    .product-card:nth-child(6) .product-img { aspect-ratio: 16/5; background: oklch(17% 0.009 25); }
+
+    .product-info { padding: 16px 20px 20px; }
+
+    .product-tag {
+      font-size: 9px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 6px;
+    }
+
+    .product-name {
+      font-family: var(--font-head);
+      font-size: 20px;
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+
+    .product-price { font-size: 13px; color: var(--muted); }
+
+    .product-overlay {
+      position: absolute;
+      inset: 0;
+      background: var(--red);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .product-card:hover .product-overlay { opacity: 0.08; }
+
+    .product-overlay-text {
+      font-family: var(--font-head);
+      font-size: 28px;
+      letter-spacing: 0.12em;
+      color: var(--text);
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+      transform: translateY(4px);
+    }
+
+    .product-card:hover .product-overlay-text {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .stats {
+      padding: 80px 40px;
+      background: var(--surface);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .stat-item {
+      padding: 40px 32px;
+      border-left: 1px solid var(--muted2);
+    }
+
+    .stat-item:first-child { border-left: none; }
+
+    .stat-number {
+      font-family: var(--font-head);
+      font-size: 72px;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .stat-number span { color: var(--red); }
+
+    .stat-label {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .about {
+      padding: 120px 40px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+    }
+
+    .about-left .section-label { margin-bottom: 24px; }
+
+    .about-manifesto {
+      font-family: var(--font-head);
+      font-size: clamp(36px, 4.5vw, 64px);
+      line-height: 1.05;
+      margin-bottom: 40px;
+    }
+
+    .about-body {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.8;
+      max-width: 480px;
+    }
+
+    .about-body p + p { margin-top: 20px; }
+
+    .about-right { position: relative; }
+
+    .about-visual {
+      width: 100%;
+      aspect-ratio: 4/5;
+      background: var(--surface);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .about-visual::before {
+      content: 'NØKTA';
+      font-family: var(--font-head);
+      font-size: 96px;
+      letter-spacing: 0.08em;
+      color: var(--muted2);
+      opacity: 0.3;
+    }
+
+    .about-tag {
+      position: absolute;
+      top: -20px;
+      right: -20px;
+      background: var(--red);
+      color: var(--bg);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      padding: 8px 14px;
+    }
+
+    .drop-alert {
+      padding: 80px 40px;
+      background: oklch(5% 0.004 25);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .drop-alert-label {
+      font-size: 10px;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 16px;
+    }
+
+    .drop-alert-title {
+      font-family: var(--font-head);
+      font-size: clamp(32px, 4vw, 56px);
+      line-height: 1.05;
+      margin-bottom: 16px;
+    }
+
+    .drop-alert-body {
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 500px;
+    }
+
+    .drop-form { display: flex; min-width: 320px; }
+
+    .drop-input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--muted2);
+      border-right: none;
+      color: var(--text);
+      padding: 14px 18px;
+      font-family: var(--font-body);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .drop-input::placeholder { color: var(--muted); }
+    .drop-input:focus { border-color: var(--red); }
+
+    .drop-btn {
+      background: var(--red);
+      color: var(--bg);
+      border: 1px solid var(--red);
+      padding: 14px 24px;
+      font-family: var(--font-head);
+      font-size: 14px;
+      letter-spacing: 0.14em;
+      cursor: none;
+      transition: background 0.2s;
+    }
+
+    .drop-btn:hover { background: var(--red-dim); }
+
+    footer {
+      padding: 60px 40px;
+      border-top: 1px solid var(--muted2);
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 40px;
+      align-items: end;
+    }
+
+    .footer-brand {
+      font-family: var(--font-head);
+      font-size: 48px;
+      letter-spacing: 0.06em;
+      line-height: 1;
+    }
+
+    .footer-brand span { color: var(--red); }
+
+    .footer-tagline {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      margin-top: 12px;
+    }
+
+    .footer-links {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .footer-links a {
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover { color: var(--text); }
+
+    .footer-copy {
+      text-align: right;
+      font-size: 11px;
+      color: var(--muted2);
+      line-height: 1.8;
+    }
+
+    .reveal-up { opacity: 0; transform: translateY(40px); }
+
+    @media (max-width: 768px) {
+      nav { padding: 16px 20px; }
+      .nav-links { display: none; }
+      .hero { padding: 0 20px 48px; }
+      .hero-meta, .hero-scroll-hint { display: none; }
+      .products { padding: 60px 20px; }
+      .products-header { flex-direction: column; gap: 12px; }
+      .product-grid { grid-template-columns: 1fr 1fr; }
+      .product-card:nth-child(1) { grid-column: 1 / 2; grid-row: auto; }
+      .product-card:nth-child(2) { grid-column: 2 / 3; grid-row: auto; }
+      .product-card:nth-child(3) { grid-column: 1 / 3; grid-row: auto; }
+      .product-card:nth-child(4) { grid-column: 1 / 2; grid-row: auto; }
+      .product-card:nth-child(5) { grid-column: 2 / 3; grid-row: auto; }
+      .product-card:nth-child(6) { grid-column: 1 / 3; grid-row: auto; }
+      .product-card:nth-child(3) .product-img,
+      .product-card:nth-child(6) .product-img { aspect-ratio: 3/4; }
+      .stats { grid-template-columns: 1fr 1fr; padding: 48px 20px; }
+      .stat-item { padding: 24px 20px; }
+      .stat-item:nth-child(2) { border-left: none; }
+      .about { grid-template-columns: 1fr; gap: 48px; padding: 60px 20px; }
+      .drop-alert { grid-template-columns: 1fr; padding: 60px 20px; }
+      .drop-form { min-width: auto; }
+      footer { grid-template-columns: 1fr; padding: 48px 20px; gap: 32px; }
+      .footer-copy { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="cursor-dot"></div>
+  <div id="cursor-ring"></div>
+  <canvas id="particle-canvas"></canvas>
+
+  <nav>
+    <a href="#" class="nav-logo">NØ<span>K</span>TA</a>
+    <ul class="nav-links">
+      <li><a href="#products">SS26</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#drop">Stockists</a></li>
+    </ul>
+    <button class="nav-drop">New Drop</button>
+  </nav>
+
+  <section class="hero">
+    <p class="hero-location">İstanbul — Kadıköy — Est. 2021</p>
+    <h1 class="hero-title">
+      <span class="hero-title-main" id="scramble-target">NØKTA</span>
+      <span class="hero-title-sub">Underground</span>
+    </h1>
+    <p class="hero-descriptor">Built in the margins. Worn in the streets. Every piece is a point of no return.</p>
+    <div class="hero-meta">
+      <p class="hero-meta-label">SS26 Drop 01</p>
+      <p class="hero-meta-val">Limited — 80 units</p>
+    </div>
+    <div class="hero-scroll-hint">
+      <div class="scroll-line"></div>
+      <span>Scroll</span>
+    </div>
+  </section>
+
+  <div class="marquee-wrap">
+    <div class="marquee-track">
+      <span>İSTANBUL</span><span>///</span><span>UNDERGROUND</span><span>///</span>
+      <span>LIMITED DROPS</span><span>///</span><span>SS26</span><span>///</span>
+      <span>NO RESTOCK</span><span>///</span><span>KADIKOY</span><span>///</span>
+      <span>İSTANBUL</span><span>///</span><span>UNDERGROUND</span><span>///</span>
+      <span>LIMITED DROPS</span><span>///</span><span>SS26</span><span>///</span>
+      <span>NO RESTOCK</span><span>///</span><span>KADIKOY</span><span>///</span>
+    </div>
+  </div>
+
+  <section class="products" id="products">
+    <div class="products-header">
+      <div>
+        <p class="section-label">SS26 — Drop 01</p>
+        <h2 class="section-title reveal-up">The Collection</h2>
+      </div>
+      <p class="products-meta reveal-up">6 pieces — No restock</p>
+    </div>
+    <div class="product-grid">
+      <div class="product-card reveal-up">
+        <div class="product-img"></div>
+        <div class="product-overlay"></div>
+        <span class="product-overlay-text">VIEW →</span>
+        <div class="product-info">
+          <p class="product-tag">Outerwear</p>
+          <h3 class="product-name">Void Parka<br>Heavy</h3>
+          <p class="product-price">4.200 TL</p>
+        </div>
+      </div>
+      <div class="product-card reveal-up">
+        <div class="product-img"></div>
+        <div class="product-overlay"></div>
+        <span class="product-overlay-text">VIEW →</span>
+        <div class="product-info">
+          <p class="product-tag">Tops</p>
+          <h3 class="product-name">Nokta Tee<br>Black/Red</h3>
+          <p class="product-price">890 TL</p>
+        </div>
+      </div>
+      <div class="product-card reveal-up">
+        <div class="product-img"></div>
+        <div class="product-overlay"></div>
+        <span class="product-overlay-text">VIEW →</span>
+        <div class="product-info">
+          <p class="product-tag">Bottoms — Sold Out</p>
+          <h3 class="product-name">Rail<br>Cargo</h3>
+          <p class="product-price">2.100 TL</p>
+        </div>
+      </div>
+      <div class="product-card reveal-up">
+        <div class="product-img"></div>
+        <div class="product-overlay"></div>
+        <span class="product-overlay-text">VIEW →</span>
+        <div class="product-info">
+          <p class="product-tag">Headwear</p>
+          <h3 class="product-name">Shade<br>Bucket</h3>
+          <p class="product-price">650 TL</p>
+        </div>
+      </div>
+      <div class="product-card reveal-up">
+        <div class="product-img"></div>
+        <div class="product-overlay"></div>
+        <span class="product-overlay-text">VIEW →</span>
+        <div class="product-info">
+          <p class="product-tag">Knitwear</p>
+          <h3 class="product-name">Asphalt<br>Hoodie</h3>
+          <p class="product-price">1.750 TL</p>
+        </div>
+      </div>
+      <div class="product-card reveal-up">
+        <div class="product-img"></div>
+        <div class="product-overlay"></div>
+        <span class="product-overlay-text">VIEW →</span>
+        <div class="product-info">
+          <p class="product-tag">New — Limited 20 units</p>
+          <h3 class="product-name">Margin Jacket — Reversible Edition</h3>
+          <p class="product-price">5.400 TL</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat-item reveal-up">
+      <p class="stat-number">3<span>+</span></p>
+      <p class="stat-label">Years Underground</p>
+    </div>
+    <div class="stat-item reveal-up">
+      <p class="stat-number">12<span>K</span></p>
+      <p class="stat-label">Community Members</p>
+    </div>
+    <div class="stat-item reveal-up">
+      <p class="stat-number">0</p>
+      <p class="stat-label">Compromises Made</p>
+    </div>
+    <div class="stat-item reveal-up">
+      <p class="stat-number">∞</p>
+      <p class="stat-label">Points of No Return</p>
+    </div>
+  </section>
+
+  <section class="about" id="about">
+    <div class="about-left">
+      <p class="section-label">Who We Are</p>
+      <h2 class="about-manifesto reveal-up">Born from<br>the streets<br>of Kadıköy.</h2>
+      <div class="about-body reveal-up">
+        <p>NØKTA started as a point — a dot on the map of Istanbul's underground scene. Not a brand. A position. A refusal to be anywhere else.</p>
+        <p>Every piece is produced in small runs, sewn with intent, and released without fanfare. No algorithm decides what we make. No trend dictates when we drop.</p>
+        <p>If you know, you know. If you don't — you'll find out.</p>
+      </div>
+    </div>
+    <div class="about-right reveal-up">
+      <div class="about-visual"></div>
+      <div class="about-tag">Est. 2021</div>
+    </div>
+  </section>
+
+  <section class="drop-alert" id="drop">
+    <div>
+      <p class="drop-alert-label">Drop Alerts</p>
+      <h2 class="drop-alert-title reveal-up">Don't miss the<br>next release.</h2>
+      <p class="drop-alert-body reveal-up">We don't restock. We don't announce early. Get notified 24 hours before the next drop.</p>
+    </div>
+    <form class="drop-form" onsubmit="return false;">
+      <input class="drop-input" type="email" placeholder="your@email.com">
+      <button class="drop-btn" type="submit">NOTIFY ME</button>
+    </form>
+  </section>
+
+  <footer>
+    <div>
+      <p class="footer-brand">NØ<span>K</span>TA</p>
+      <p class="footer-tagline">Istanbul Underground — Since 2021</p>
+    </div>
+    <ul class="footer-links">
+      <li><a href="#">Instagram</a></li>
+      <li><a href="#">Stockists</a></li>
+      <li><a href="#">Size Guide</a></li>
+      <li><a href="#">Contact</a></li>
+    </ul>
+    <div class="footer-copy">
+      <p>© 2026 NØKTA</p>
+      <p>All rights reserved</p>
+      <p style="margin-top:8px; color: var(--muted2);">Site by Velenne Studio</p>
+    </div>
+  </footer>
+
+  <script>
+    gsap.registerPlugin(ScrollTrigger);
+
+    const dot  = document.getElementById('cursor-dot');
+    const ring = document.getElementById('cursor-ring');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+
+    document.addEventListener('mousemove', e => {
+      mx = e.clientX; my = e.clientY;
+      dot.style.left = mx + 'px';
+      dot.style.top  = my + 'px';
+    });
+
+    function animRing() {
+      rx += (mx - rx) * 0.12;
+      ry += (my - ry) * 0.12;
+      ring.style.left = rx + 'px';
+      ring.style.top  = ry + 'px';
+      requestAnimationFrame(animRing);
+    }
+    animRing();
+
+    (function() {
+      const canvas = document.getElementById('particle-canvas');
+      const ctx = canvas.getContext('2d');
+      let W, H, particles = [];
+
+      function resize() {
+        W = canvas.width  = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      function Particle() {
+        this.reset = function() {
+          this.x  = Math.random() * W;
+          this.y  = Math.random() * H;
+          this.vx = (Math.random() - 0.5) * 0.18;
+          this.vy = -Math.random() * 0.3 - 0.05;
+          this.r  = Math.random() * 1.4 + 0.4;
+          this.alpha = Math.random() * 0.5 + 0.1;
+          this.life = 0;
+          this.maxLife = Math.random() * 400 + 200;
+        };
+        this.reset();
+        this.y = Math.random() * H;
+      }
+
+      for (let i = 0; i < 90; i++) particles.push(new Particle());
+
+      const CONNECT_DIST = 100;
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const d  = Math.sqrt(dx*dx + dy*dy);
+            if (d < CONNECT_DIST) {
+              const fade = 1 - d / CONNECT_DIST;
+              ctx.strokeStyle = `oklch(50% 0.25 25 / ${fade * 0.15})`;
+              ctx.lineWidth = 0.4;
+              ctx.beginPath();
+              ctx.moveTo(particles[i].x, particles[i].y);
+              ctx.lineTo(particles[j].x, particles[j].y);
+              ctx.stroke();
+            }
+          }
+        }
+
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life++;
+          if (p.life > p.maxLife || p.y < -10) p.reset();
+          const lifeFade = Math.min(p.life / 40, 1) * Math.min((p.maxLife - p.life) / 40, 1);
+          ctx.fillStyle = `oklch(50% 0.25 25 / ${p.alpha * lifeFade})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    (function() {
+      const el = document.getElementById('scramble-target');
+      const original = 'NØKTA';
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%';
+      let frame = 0;
+
+      function scramble() {
+        return new Promise(r => {
+          function tick() {
+            const progress = frame / 24;
+            let output = '';
+            for (let i = 0; i < original.length; i++) {
+              output += i < Math.floor(progress * original.length)
+                ? original[i]
+                : chars[Math.floor(Math.random() * chars.length)];
+            }
+            el.textContent = output;
+            frame++;
+            if (frame < 36) requestAnimationFrame(tick);
+            else { el.textContent = original; r(); }
+          }
+          tick();
+        });
+      }
+
+      function loop() {
+        frame = 0;
+        scramble().then(() => setTimeout(loop, 6000));
+      }
+      setTimeout(loop, 600);
+    })();
+
+    gsap.utils.toArray('.reveal-up').forEach(el => {
+      gsap.to(el, {
+        opacity: 1,
+        y: 0,
+        duration: 0.9,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: el, start: 'top 88%', toggleActions: 'play none none none' }
+      });
+    });
+
+    gsap.from('.hero-location', { opacity: 0, y: 20, duration: 1, delay: 0.3, ease: 'power3.out' });
+    gsap.from('.hero-title-sub', { opacity: 0, x: -30, duration: 1.1, delay: 1.4, ease: 'power3.out' });
+    gsap.from('.hero-descriptor', { opacity: 0, y: 20, duration: 1, delay: 1.7, ease: 'power3.out' });
+    gsap.from('.hero-meta', { opacity: 0, x: 20, duration: 1, delay: 1.9, ease: 'power3.out' });
+    gsap.from('.scroll-line', { scaleY: 0, duration: 1.2, delay: 2.2, ease: 'power3.out', transformOrigin: 'top' });
+    gsap.from('nav', { opacity: 0, y: -20, duration: 0.8, delay: 0.1, ease: 'power3.out' });
+  </script>
+</body>
+</html>
